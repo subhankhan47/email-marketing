@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Mail\AppPromotionMail;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Mail;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+
+class DispatchStoreEmails extends Command
+{
+    protected $signature = 'email:dispatch
+                            {type : The App column header (e.g., "Vat App", "Swatch App")}
+                            {--from=2 : Start row (default 2 to skip header)}
+                            {--to=100 : End row}
+                            {--file=storage/app/stores.xlsx : Path to Excel file}
+                            {--only-pending : Send only where status is not done}';
+
+    protected $description = 'Dispatch marketing emails for any app column and update Excel status';
+
+    public function handle()
+    {
+        $type = $this->argument('type');
+        $from = (int) $this->option('from');
+        $to = (int) $this->option('to');
+        $filePath = $this->option('file');
+        $onlyPending = $this->option('only-pending');
+
+        $this->info("Opening file: $filePath");
+
+        $spreadsheet = IOFactory::load($filePath);
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $headerRow = 1;
+        $highestColumn = $sheet->getHighestColumn();
+        $highestColumnIndex = Coordinate::columnIndexFromString($highestColumn);
+
+        $appColumnLetter = null;
+
+        for ($col = 1; $col <= $highestColumnIndex; $col++) {
+            $cellValue = trim((string) $sheet->getCellByColumnAndRow($col, $headerRow)->getValue());
+            if (strtolower($cellValue) === strtolower($type)) {
+                $appColumnLetter = Coordinate::stringFromColumnIndex($col);
+                break;
+            }
+        }
+
+        if (!$appColumnLetter) {
+            $this->error("❌ Column with header '$type' not found in Excel sheet.");
+            return;
+        }
+
+        $this->info("📨 Dispatching emails for app: $type (Column: $appColumnLetter)");
+
+        $sentCount = 0;
+
+        for ($row = $from; $row <= $to; $row++) {
+            $store = $sheet->getCell("B$row")->getValue();
+            $email = $sheet->getCell("C$row")->getValue();
+            $status = $sheet->getCell("{$appColumnLetter}{$row}")->getValue();
+
+            if ($onlyPending && strtolower(trim($status)) === 'done') {
+                continue;
+            }
+
+            if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                try {
+                    Mail::to($email)->send(new AppPromotionMail($store, $type));
+                    $sheet->setCellValue("{$appColumnLetter}{$row}", 'done');
+                    $sentCount++;
+
+                    $this->info("✅ Email sent to $store <$email>");
+                } catch (\Throwable $e) {
+                    $this->error("❌ Failed to send email at row $row ($email): " . $e->getMessage());
+                }
+            } else {
+                $this->warn("⚠️ Invalid email at row $row: $email");
+            }
+        }
+        $writer = IOFactory::createWriter($spreadsheet, 'Xlsx');
+        $writer->save($filePath);
+
+        $this->info("🎉 Finished! Total emails sent: $sentCount");
+    }
+}
