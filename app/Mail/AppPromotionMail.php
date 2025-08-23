@@ -5,8 +5,6 @@ namespace App\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 class AppPromotionMail extends Mailable
@@ -24,7 +22,11 @@ class AppPromotionMail extends Mailable
 
     public function build()
     {
-        return $this->subject("Boost Your Store with {$this->type} 🚀")
-            ->view('emails.app_promotion');
+        return $this->subject("Helping {$this->store} to grow faster and increase Average Order Value")
+            ->view('emails.app_promotion')
+            ->with([
+                'store' => $this->store,
+                'type'  => $this->type,
+            ]);
     }
 }

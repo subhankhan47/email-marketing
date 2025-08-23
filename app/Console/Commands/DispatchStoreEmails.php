@@ -11,7 +11,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class DispatchStoreEmails extends Command
 {
     protected $signature = 'email:dispatch
-                            {type : The App column header (e.g., "Vat App", "Swatch App")}
+                            {type : The App column header (e.g., "SFRewardbar")}
                             {--from=2 : Start row (default 2 to skip header)}
                             {--to=100 : End row}
                             {--file=storage/app/stores.xlsx : Path to Excel file}
@@ -64,9 +64,14 @@ class DispatchStoreEmails extends Command
                 trim((string) $sheet->getCell("D$row")->getValue()), // Email 3
             ];
 
+            // Skip completely empty rows
+            if (empty($brand) && empty(implode('', $emails))) {
+                continue;
+            }
+
             $status = trim((string) $sheet->getCell("{$appColumnLetter}{$row}")->getValue());
 
-            if ($onlyPending && strtolower($status) === 'done') {
+            if ($onlyPending && strtolower(trim($status)) === 'done') {
                 continue;
             }
 
@@ -86,8 +91,19 @@ class DispatchStoreEmails extends Command
                 $sentCount++;
 
                 $this->info("✅ Email sent to $brand (" . implode(", ", $validEmails) . ")");
+                \Log::info("Email sent", [
+                    'brand' => $brand,
+                    'emails' => $validEmails,
+                    'app' => $type,
+                ]);
             } catch (\Throwable $e) {
                 $this->error("❌ Failed to send email at row $row (" . implode(", ", $validEmails) . "): " . $e->getMessage());
+                \Log::error("Email failed", [
+                    'brand' => $brand,
+                    'emails' => $validEmails,
+                    'app' => $type,
+                    'error' => $e->getMessage(),
+                ]);
             }
         }
 

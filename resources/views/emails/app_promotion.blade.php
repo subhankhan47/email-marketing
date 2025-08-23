@@ -2,24 +2,26 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Offering {{ $type }} For your Store</title>
+    <title>Helping to grow faster and increase Average Order Value</title>
 </head>
 <body>
-<p>Hi {{ $store }} Team,</p>
+<p>Hi {{ $store ?? 'There' }},</p>
 
-<p>We're excited to offer you our powerful <strong>{{ $type }}</strong> — built to enhance your store's performance and boost sales at a minimal cost. 🚀</p>
-
+<p>One quick win to increase average order value: show shoppers a visible spend goal that unlocks a free gift.
+</p>
+<p>Our Shopify app, <a href="https://apps.shopify.com/sf-reward-bar">SF Rewardbar</a>, adds a real-time cart goal progress bar to your store.
+    You set the threshold (e.g., $75) and choose the free product; when customers reach the goal, they can claim it.
+</p>
+<h5>What you get:</h5>
 <ul>
-    <li>✔️ Seamless integration with your store</li>
-    <li>✔️ Personalized support from our expert team</li>
-    <li>✔️ Fully compatible and regularly updated</li>
-    <li>✔️ Easy onboarding and real results — fast!</li>
+    <li>Real-time “you’re $X away from a free gift” nudges</li>
+    <li>Fully branded text/colors to match your theme</li>
+    <li>Works on product, cart, and drawer pages</li>
+    <li>No coding, fast setup</li>
 </ul>
 
-<p>Don’t miss out on this opportunity to boost your store with <strong>{{ $type }}</strong>. We're here to help you every step of the way.</p>
-
 <p style="text-align: center; margin: 20px 0;">
-    <a href="https://apps.shopify.com/partners/vennzo" target="_blank" style="padding: 12px 24px; background-color: #1c1c1a; color: white; text-decoration: none; border-radius: 5px;">
+    <a href="https://apps.shopify.com/sf-reward-bar" target="_blank" style="padding: 12px 24px; background-color: #1c1c1a; color: white; text-decoration: none; border-radius: 5px;">
         Install Now
     </a>
 </p>
@@ -27,6 +29,9 @@
 <p><strong>Get started today — your growth is just one install away!</strong></p>
 
 <p>Best regards,<br>
-    The Vennzo Team</p>
+    Team SF Addons<br>
+    WhatsApp: +923185423031<br>
+    Email: <a href="mailto:support@sfaddons.com">support@sfaddons.com</a>
+</p>
 </body>
 </html>
