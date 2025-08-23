@@ -30,7 +30,7 @@
 
 <p>Best regards,<br>
     Team SF Addons<br>
-    WhatsApp: +923185423031<br>
+    WhatsApp: <a href="https://wa.me/923185423031" target="_blank">+92 318 5423031</a><br>
     Email: <a href="mailto:support@sfaddons.com">support@sfaddons.com</a>
 </p>
 </body>
