@@ -38,6 +38,7 @@ class DispatchStoreEmails extends Command
 
         $appColumnLetter = null;
 
+        // find the matching "App" column
         for ($col = 1; $col <= $highestColumnIndex; $col++) {
             $cellValue = trim((string) $sheet->getCellByColumnAndRow($col, $headerRow)->getValue());
             if (strtolower($cellValue) === strtolower($type)) {
@@ -56,28 +57,40 @@ class DispatchStoreEmails extends Command
         $sentCount = 0;
 
         for ($row = $from; $row <= $to; $row++) {
-            $store = $sheet->getCell("B$row")->getValue();
-            $email = $sheet->getCell("C$row")->getValue();
-            $status = $sheet->getCell("{$appColumnLetter}{$row}")->getValue();
+            $brand = trim((string) $sheet->getCell("A$row")->getValue()); // Brand Name
+            $emails = [
+                trim((string) $sheet->getCell("B$row")->getValue()), // Email 1
+                trim((string) $sheet->getCell("C$row")->getValue()), // Email 2
+                trim((string) $sheet->getCell("D$row")->getValue()), // Email 3
+            ];
 
-            if ($onlyPending && strtolower(trim($status)) === 'done') {
+            $status = trim((string) $sheet->getCell("{$appColumnLetter}{$row}")->getValue());
+
+            if ($onlyPending && strtolower($status) === 'done') {
                 continue;
             }
 
-            if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                try {
-                    Mail::to($email)->send(new AppPromotionMail($store, $type));
-                    $sheet->setCellValue("{$appColumnLetter}{$row}", 'done');
-                    $sentCount++;
+            // filter valid emails
+            $validEmails = array_filter($emails, function ($email) {
+                return filter_var($email, FILTER_VALIDATE_EMAIL);
+            });
 
-                    $this->info("✅ Email sent to $store <$email>");
-                } catch (\Throwable $e) {
-                    $this->error("❌ Failed to send email at row $row ($email): " . $e->getMessage());
-                }
-            } else {
-                $this->warn("⚠️ Invalid email at row $row: $email");
+            if (empty($validEmails)) {
+                $this->warn("⚠️ No valid email at row $row (Brand: $brand)");
+                continue;
+            }
+
+            try {
+                Mail::to($validEmails)->send(new AppPromotionMail($brand, $type));
+                $sheet->setCellValue("{$appColumnLetter}{$row}", 'done');
+                $sentCount++;
+
+                $this->info("✅ Email sent to $brand (" . implode(", ", $validEmails) . ")");
+            } catch (\Throwable $e) {
+                $this->error("❌ Failed to send email at row $row (" . implode(", ", $validEmails) . "): " . $e->getMessage());
             }
         }
+
         $writer = IOFactory::createWriter($spreadsheet, 'Xlsx');
         $writer->save($filePath);
 
